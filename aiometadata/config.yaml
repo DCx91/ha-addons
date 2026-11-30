@@ -1,6 +1,6 @@
 # upstream: cedya77/aiometadata
 name: AIOMetadata
-version: "4.1.0"
+version: "4.2.3"
 slug: aiometadata
 description: >-
   Aggregates and enriches movie, series, and anime metadata from multiple sources,
