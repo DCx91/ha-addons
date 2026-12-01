@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.0
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
 ARG NPMPLUS_VERSION=2026-11-18-r1
 
 # Frontend
