@@ -1,0 +1,106 @@
+#include <tunables/global>
+
+profile app flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Capabilities
+  file,
+  signal,
+  capability kill,
+  capability chown,
+  capability fsetid,
+  capability fowner,
+  capability setgid,
+  capability setuid,
+  capability dac_override,
+  capability net_admin,
+  capability net_raw,
+  capability audit_write,
+  ptrace (read) peer=local_nordvpn_meshnet_beta//nordvpn,
+
+  # S6-Overlay
+  /init ix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /run/{s6,s6-rc*,service}/** ix,
+  /package/** ix,
+  /command/** ix,
+  /etc/s6-overlay/** rix,
+  /run/{,**} rwk,
+  /dev/tty rw,
+
+  # Bashio
+  /usr/lib/bashio/** ix,
+  /tmp/** rwk,
+
+  # Access to options.json and other files within your addon
+  /data/** rw,
+  /usr/sbin/** ix,
+  /usr/local/bin/** ix,
+
+  # Start new profile for service
+  /usr/sbin/nordvpnd cx -> nordvpn,
+
+  profile nordvpn flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
+    #include <abstractions/nameservice>
+    #include <abstractions/ssl_certs>
+
+    # Capabilities
+    capability net_admin,
+    capability net_raw,
+    capability setuid,
+    capability setgid,
+    capability fsetid,
+
+    # Networking
+    network inet,
+    network inet6,
+    network netlink,
+    network raw,
+    unix,
+
+    # Signals
+    signal (send) set=(kill, term, int, hup, cont),
+    signal (receive),
+
+    ptrace (read),
+
+    /dev/net/tun rw,
+    /etc/ssl/openssl.cnf r,
+    /run/nordvpn/ r,
+    /run/nordvpn/** rwk,
+    /run/xtables.lock rwk,
+    /sys/fs/cgroup/memory.* r,
+    /usr/bin/ldd r,
+    /usr/bin/{ps,tr,uname,ip} rix,
+    /usr/bin/nordvpn rix,
+    /usr/lib/nordvpn/** mrix,
+    /usr/share/icu/** r,
+    /usr/sbin/nordvpnd rix,
+    /usr/sbin/sysctl{,.real} rix,
+    /usr/sbin/iptables* rix,
+
+    /bin/bash rix,
+    /bin/echo ix,
+    /data/** rwk,
+    /dev/tty rw,
+    /etc/hosts rw,
+    /etc/machine-id r,
+    /etc/passwd r,
+    /proc/ r,
+    /proc/[0-9]*/ r,
+    /proc/[0-9]*/task/ r,
+    /proc/[0-9]*/task/[0-9]*/cmdline r,
+    /proc/sys/** rw,
+    /proc/*/cgroup r,
+    /proc/filesystems r,
+    /proc/[0-9]*/mountinfo r,
+    /proc/[0-9]*/{stat,status,cmdline} r,
+    /root/.cache/ rwk,
+    /root/.cache/** rwk,
+    /sys/fs/cgroup/** r,
+    /tmp/** rwk,
+    /usr/lib/locale/** r,
+  }
+}
