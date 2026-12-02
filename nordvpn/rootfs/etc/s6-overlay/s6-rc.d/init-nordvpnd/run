@@ -1,0 +1,186 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+set -e
+
+bashio::log.info "Waiting for NordVPN daemon..."
+ready=false
+for _ in $(seq 1 60); do
+    if timeout 10 nordvpn status >/dev/null 2>&1; then
+        ready=true
+        break
+    fi
+    sleep 1
+done
+if [[ "${ready}" != "true" ]]; then
+    bashio::log.fatal "NordVPN daemon failed to start"
+    exit 1
+fi
+
+# Log in
+if nordvpn account >/dev/null 2>&1; then
+    bashio::log.info "Logged in"
+else
+    if ! bashio::config.has_value 'token'; then
+        bashio::log.fatal "Not logged in. Enter your access token in the config."
+        exit 1
+    fi
+    bashio::log.info "Logging in with access token..."
+    printf 'n' | nordvpn login --token "$(bashio::config 'token')"
+    nordvpn account >/dev/null 2>&1 || bashio::log.fatal "Login did not stick (check token / daemon log)"
+fi
+
+# Configure analytics, killswitch, meshnet, and nickname
+nordvpn_set() {
+    local severity="$1" pattern="$2"
+    shift 2
+    local out
+    if ! out=$("$@" 2>&1); then
+        if ! printf '%s' "${out}" | grep -qi "${pattern}"; then
+            bashio::log."${severity}" "nordvpn $* failed: ${out}"
+            return 1
+        fi
+    fi
+    if [[ -n "${out}" ]]; then
+        bashio::log.info "${out}"
+    fi
+}
+
+nordvpn_set fatal "already disabled" nordvpn set analytics off
+nordvpn_set fatal "already enabled" nordvpn set meshnet on
+nordvpn_set error "already disabled" nordvpn set killswitch off
+
+if bashio::config.has_value 'nickname'; then
+    nordvpn_set warn "already set" nordvpn meshnet set nickname "$(bashio::config 'nickname')" || true
+fi
+
+STATE_DIR=/data/meshnet-state
+mkdir -p "${STATE_DIR}"
+
+# Grant new entries, deny entries removed from the config.
+meshnet_sync() {
+    local perm="$1" cfgkey="$2"
+    local state="${STATE_DIR}/granted_${perm}.list"
+    local -a want=() have=()
+    local p q keep granted out
+
+    if [[ -n "${cfgkey}" ]]; then
+        mapfile -t want < <(bashio::config "${cfgkey}[]")
+    fi
+    mapfile -t have < <(sed '/^[[:space:]]*$/d' "${state}" 2>/dev/null || true)
+
+    # Revoke removed permissions
+    for p in "${have[@]}"; do
+        keep=false
+        for q in "${want[@]}"; do
+            if [[ "${p}" == "${q}" ]]; then keep=true; break; fi
+        done
+        if [[ "${keep}" == "false" ]]; then
+            if out=$(nordvpn meshnet peer "${perm}" deny "${p}" 2>&1); then
+                bashio::log.info "Revoked ${perm} access for ${p}"
+            elif [[ "${out}" == *[Aa]lready* ]]; then
+                bashio::log.info "${p}: ${perm} access was already off"
+            else
+                bashio::log.warning "Could not revoke ${perm} for ${p}: ${out}"
+            fi
+        fi
+    done
+
+    # Add new permissions
+    for p in "${want[@]}"; do
+        granted=false
+        for q in "${have[@]}"; do
+            if [[ "${p}" == "${q}" ]]; then granted=true; break; fi
+        done
+        if [[ "${granted}" == "false" ]]; then
+            if out=$(nordvpn meshnet peer "${perm}" allow "${p}" 2>&1); then
+                bashio::log.info "Allowed ${perm} access for ${p}"
+            elif [[ "${out}" == *[Aa]lready* ]]; then
+                bashio::log.info "${p}: ${perm} access was already on"
+            else
+                bashio::log.warning "Could not allow ${perm} for ${p}: ${out}"
+            fi
+        fi
+    done
+
+    # Persist
+    if ((${#want[@]} > 0)); then
+        printf '%s\n' "${want[@]}" > "${state}"
+    else
+        : > "${state}"
+    fi
+}
+
+# meshnet_peers grants incoming (peer may connect to this node's services) and local (peer may reach this node's LAN).
+# allow_traffic_routing also grants routing for every peer in meshnet_peers.
+meshnet_sync incoming meshnet_peers
+meshnet_sync local meshnet_peers
+if bashio::config.true 'allow_traffic_routing'; then
+    meshnet_sync routing meshnet_peers
+else
+    # Empty key = Deny routing for every previously granted peer.
+    meshnet_sync routing ""
+fi
+
+purge_rules() {
+    local chain="$1" comment="$2" n
+    while read -r n; do
+        iptables -t nat -D "${chain}" "${n}" 2>/dev/null || true
+    done < <(iptables -t nat -L "${chain}" -n --line-numbers \
+        | awk -v c="${comment}" 'index($0, c) {print $1}' | sort -rn)
+}
+
+mesh_info=$(nordvpn meshnet peer list 2>/dev/null || true)
+mesh_ip=$(awk '/^IP:/ {print $2; exit}' <<<"${mesh_info}")
+mesh_hostname=$(awk '/^Hostname:/ {print $2; exit}' <<<"${mesh_info}")
+
+# Forward Meshnet DNS to AdGuard Home.
+# Requires allow_traffic_routing: the daemon drops all forwarded peer traffic without the routing permission.
+if ! bashio::config.true 'allow_traffic_routing'; then
+    purge_rules PREROUTING meshnet-dns
+    purge_rules OUTPUT meshnet-dns
+    purge_rules POSTROUTING meshnet-masq
+    bashio::log.warning "DNS forwarding disabled (peers can still reach services on this node)"
+else
+    if [[ -z "${mesh_ip}" ]]; then
+        bashio::log.info "Peer list not ready, waiting for mesh identity..."
+        for _ in $(seq 1 30); do
+            sleep 2
+            mesh_info=$(nordvpn meshnet peer list 2>/dev/null || true)
+            mesh_ip=$(awk '/^IP:/ {print $2; exit}' <<<"${mesh_info}")
+            mesh_hostname=$(awk '/^Hostname:/ {print $2; exit}' <<<"${mesh_info}")
+            if [[ -n "${mesh_ip}" ]]; then
+                break
+            fi
+        done
+    fi
+
+    # Get host IP via the Supervisor API
+    lan_ip=$(bashio::network.ipv4_address | head -n1 | cut -d/ -f1)
+
+    if [[ -n "${mesh_ip}" && -n "${lan_ip}" ]]; then
+        purge_rules PREROUTING meshnet-dns
+        purge_rules OUTPUT meshnet-dns
+        purge_rules POSTROUTING meshnet-masq
+
+        for proto in udp tcp; do
+            iptables -t nat -A PREROUTING -d "${mesh_ip}" -p "${proto}" --dport 53 \
+                -m comment --comment meshnet-dns -j DNAT --to-destination "${lan_ip}:53"
+            iptables -t nat -A OUTPUT -d "${mesh_ip}" -p "${proto}" --dport 53 \
+                -m comment --comment meshnet-dns -j DNAT --to-destination "${lan_ip}:53"
+        done
+        bashio::log.info "Meshnet DNS ${mesh_ip}:53 forwarded to ${lan_ip}:53"
+
+        # SNAT for traffic leaving the container with a mesh source address
+        # (the LAN has no route back to 100.64.0.0/10 in bridge mode)
+        iptables -t nat -A POSTROUTING -o eth0 -s 100.64.0.0/10 \
+            -m comment --comment meshnet-masq -j MASQUERADE
+    else
+        bashio::log.warning "Could not resolve mesh/LAN IP; DNS forwarding skipped"
+    fi
+fi
+
+if [[ -n "${mesh_hostname}" && -n "${mesh_ip}" ]]; then
+    bashio::log.info "Meshnet ready as ${mesh_hostname} (${mesh_ip})"
+else
+    bashio::log.warning "Meshnet is on, but could not parse peer list"
+fi
