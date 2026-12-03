@@ -19,7 +19,6 @@ for arg in "$@"; do
       [ -r "${syspath}" ] || continue
       have="$(tr -d ' \t\n' < "${syspath}")"
       [ "${have}" = "${want}" ] && exit 0
-      # rp_filter: 0 (off) is at least as permissive as 2 (loose)
       case "${key}" in
         *.rp_filter) [ "${want}" = "2" ] && [ "${have}" = "0" ] && exit 0 ;;
       esac
