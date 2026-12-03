@@ -170,8 +170,7 @@ else
         done
         bashio::log.info "Meshnet DNS ${mesh_ip}:53 forwarded to ${lan_ip}:53"
 
-        # SNAT for traffic leaving the container with a mesh source address
-        # (the LAN has no route back to 100.64.0.0/10 in bridge mode)
+        # SNAT for traffic leaving the container with a mesh source address (the LAN has no route back to 100.64.0.0/10)
         iptables -t nat -A POSTROUTING -o eth0 -s 100.64.0.0/10 \
             -m comment --comment meshnet-masq -j MASQUERADE
     else
@@ -183,4 +182,26 @@ if [[ -n "${mesh_hostname}" && -n "${mesh_ip}" ]]; then
     bashio::log.info "Meshnet ready as ${mesh_hostname} (${mesh_ip})"
 else
     bashio::log.warning "Meshnet is on, but could not parse peer list"
+fi
+
+# Kill norduserd to avoid memory leak
+stop_norduserd() {
+    pgrep -x norduserd >/dev/null 2>&1 || return 0
+    pkill -x norduserd 2>/dev/null || true
+    for _ in $(seq 1 10); do
+        pgrep -x norduserd >/dev/null 2>&1 || return 0
+        sleep 1
+    done
+    pkill -9 -x norduserd 2>/dev/null || true
+    sleep 2
+    for p in $(pgrep -x norduserd 2>/dev/null); do
+        [[ "$(ps -o stat= -p "${p}" 2>/dev/null)" == Z* ]] || return 1
+    done
+    return 0
+}
+
+if stop_norduserd; then
+    bashio::log.info "Stopped norduserd (known memory leak)"
+else
+    bashio::log.warning "Unabled to top norduserd; expect memory growth"
 fi
