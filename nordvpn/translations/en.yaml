@@ -1,0 +1,23 @@
+configuration:
+  token:
+    name: "NordVPN access token"
+    description: >-
+      Access token used to log in. 
+      Generate one in your Nord Account dashboard.
+  nickname:
+    name: "Meshnet nickname"
+    description: >-
+      Custom nickname for this device on your Meshnet.
+  meshnet_peers:
+    name: "Meshnet peers"
+    description: >-
+      Peers (nickname or Meshnet IP) that may open connections to this device.
+  allow_traffic_routing:
+    name: "Allow traffic routing"
+    description: >-
+      Allows Meshnet peers to route traffic through this host. 
+      Required to forward DNS (for AdGuard, etc.)
+  verbosity:
+    name: "Log verbosity"
+    description: >-
+      Log level for the NordVPN daemon.

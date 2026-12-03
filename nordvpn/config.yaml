@@ -1,0 +1,31 @@
+# upstream: drumandbytes/nordvpn
+name: NordVPN Meshnet
+version: 1.2.18
+slug: nordvpn_meshnet
+description: NordVPN Meshnet node for secure remote access to Home Assistant
+url: https://github.com/DCx91/ha-addons
+image: ghcr.io/dcx91/nordvpn_meshnet
+arch:
+  - amd64
+  - aarch64
+init: false
+hassio_api: true
+privileged:
+  - NET_ADMIN
+  - NET_RAW
+devices:
+  - /dev/net/tun
+apparmor: true
+options:
+  token: ""
+  nickname: homeassistant
+  meshnet_peers: []
+  allow_traffic_routing: false
+  verbosity: info
+schema:
+  token: password?
+  nickname: str
+  meshnet_peers:
+    - str
+  allow_traffic_routing: bool
+  verbosity: list(debug|info|warn|error)

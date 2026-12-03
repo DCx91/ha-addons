@@ -13,6 +13,7 @@ Community app repository for Home Assistant.
 | [**Music Assistant - Alexa**](music_assistant_alexa_beta/README.md) | Add Alexa devices to Music Assistant |
 | [**Nginx Proxy Manager**](nginxproxymanager/DOCS.md) | Reverse proxy for Home Assistant |
 | [**NPMplus**](npmplus/README.md) | More feature-rich reverse proxy for Home Assistant |
+| [**NordVPN Meshnet**](nordvpn/README.md) | Creates a Meshnet peer for secure access to Home Assistant using NordVPN |
 
 ---
 
@@ -42,3 +43,4 @@ Then find your desired app in the store and click **Install**.
 - Music Assistant - Alexa adapted from [alams154/music-assistant-alexa-skill-prototype](https://github.com/alams154/music-assistant-alexa-skill-prototype/tree/master)
 - Nginx Proxy Manager was forked and adapted from the [original](https://github.com/hassio-addons/addon-nginx-proxy-manager) by [Franck Nijhof](https://github.com/frenck)
 - NPMplus adapted from [ZoeyVid/NPMplus](https://github.com/ZoeyVid/NPMplus)
+- NordVPN Meshnet is adapted from [drumandbytes/nordvpn](https://github.com/drumandbytes/nordvpn) and developed by [NordVPN](https://nordvpn.com/meshnet/)

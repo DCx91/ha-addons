@@ -15,6 +15,8 @@ on:
           - music_assistant_alexa_beta
           - nginxproxymanager
           - aiometadata
+          - npmplus
+          - nordvpn_meshnet
 
 env:
   ARCHITECTURES: '["amd64", "aarch64"]'
