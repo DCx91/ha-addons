@@ -1,8 +1,9 @@
-name: NordVPN Meshnet Beta
-version: 0.3.0
-slug: nordvpn_meshnet_beta
+name: NordVPN Meshnet
+version: 1.2.18
+slug: nordvpn_meshnet
 description: NordVPN Meshnet node for secure remote access to Home Assistant
 url: https://github.com/DCx91/ha-addons
+image: ghcr.io/dcx91/nordvpn_meshnet
 arch:
   - amd64
   - aarch64
