@@ -30,8 +30,3 @@ RUN mv /usr/sbin/sysctl /usr/sbin/sysctl.real
 COPY --chmod=755 sysctl-wrapper.sh /usr/sbin/sysctl
 
 COPY rootfs /
-RUN chmod a+x /etc/s6-overlay/s6-rc.d/init-nordvpn/up \
-    /etc/s6-overlay/s6-rc.d/init-nordvpn/run \
-    /etc/s6-overlay/s6-rc.d/nordvpn/run \
-    /etc/s6-overlay/s6-rc.d/nordvpn/finish \
-    /usr/local/bin/nordvpn-log-filter
