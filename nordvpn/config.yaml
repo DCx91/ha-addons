@@ -21,7 +21,7 @@ options:
   nickname: homeassistant
   meshnet_peers: []
   allow_traffic_routing: false
-  verbosity: info
+  verbosity: error
 schema:
   token: password?
   nickname: str
