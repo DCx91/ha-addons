@@ -6,7 +6,7 @@ STATE=/data/nordvpn
 
 # Stable machine identity across container rebuilds
 MID=/data/machine-id
-if [[ ! -s "${MID}" ]]; then
+if ! bashio::fs.file_non_empty "${MID}"; then
     tr -d '-' < /proc/sys/kernel/random/uuid > "${MID}"
 fi
 mkdir -p /var/lib/dbus
@@ -16,13 +16,8 @@ chmod 444 /etc/machine-id /var/lib/dbus/machine-id
 
 mkdir -p "${STATE}/data" /run/nordvpn
 
-if bashio::config.equals 'verbosity' 'debug'; then
-    rm -f /run/nordvpn/loglevel /run/nordvpn/teliologlevel
-else
-    VERBOSITY=$(bashio::config 'verbosity')
-    printf '%s\n' "${VERBOSITY}" > /run/nordvpn/loglevel
-    printf '%s\n' "${VERBOSITY}" > /run/nordvpn/teliologlevel
-fi
+printf '%s\n' "${VERBOSITY}" > /run/nordvpn/loglevel
+printf '%s\n' "${VERBOSITY}" > /run/nordvpn/teliologlevel
 
 cp -a -n /usr/share/nordvpn-defaults/data/. "${STATE}/data/"
 
@@ -37,7 +32,7 @@ chmod 770 "${STATE}" /run/nordvpn
 seed_analytics_consent() {
     local f=/var/lib/nordvpn/data/settings.dat
     mkdir -p /var/lib/nordvpn/data
-    if [[ -f "$f" ]]; then
+    if bashio::fs.file_exists "$f"; then
         { printf '.DAT'; tail -c +5 "$f" | jq -c '.analytics_consent = 2'; } > "${f}.tmp" \
             && mv "${f}.tmp" "$f"
     else
