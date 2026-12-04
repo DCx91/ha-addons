@@ -2,7 +2,7 @@ ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
 ARG NPMPLUS_VERSION=2026-11-18-r1
 
 # Frontend
-FROM alpine:3.24 AS npmplus-frontend
+FROM alpine:3.25 AS npmplus-frontend
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 ARG NODE_ENV=production \
     NODE_OPTIONS=--use-openssl-ca \
