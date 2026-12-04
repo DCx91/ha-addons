@@ -50,7 +50,7 @@ nordvpn_set fatal "already enabled" nordvpn set meshnet on
 nordvpn_set error "already disabled" nordvpn set killswitch off
 
 if bashio::config.has_value 'nickname'; then
-    nordvpn_set warn "already set" nordvpn meshnet set nickname "$(bashio::config 'nickname')" || true
+    nordvpn_set warning "already set" nordvpn meshnet set nickname "$(bashio::config 'nickname')" || true
 fi
 
 STATE_DIR=/data/meshnet-state
