@@ -2,4 +2,3 @@
 # shellcheck shell=bash
 bashio::log.info "Starting NordVPN..."
 exec /usr/sbin/nordvpnd 2>&1
-#exec pipeline fdmove 2 1 /usr/sbin/nordvpnd "" /usr/local/bin/nordvpn-log-filter
