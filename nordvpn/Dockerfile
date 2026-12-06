@@ -1,5 +1,5 @@
 ARG BUILD_FROM=ghcr.io/hassio-addons/debian-base:9.6.0
-FROM ghcr.io/drumandbytes/nordvpn:1.2.18 AS nordvpn
+FROM ghcr.io/drumandbytes/nordvpn:1.2.19 AS nordvpn
 
 FROM ${BUILD_FROM}
 
