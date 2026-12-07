@@ -16,6 +16,7 @@ chmod 444 /etc/machine-id /var/lib/dbus/machine-id
 
 mkdir -p "${STATE}/data" /run/nordvpn
 
+VERBOSITY=$(bashio::config 'verbosity')
 printf '%s\n' "${VERBOSITY}" > /run/nordvpn/loglevel
 printf '%s\n' "${VERBOSITY}" > /run/nordvpn/teliologlevel
 
