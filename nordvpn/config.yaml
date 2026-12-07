@@ -1,6 +1,6 @@
 # upstream: drumandbytes/nordvpn
 name: NordVPN Meshnet
-version: 1.2.19
+version: 1.2.19-1
 slug: nordvpn_meshnet
 description: NordVPN Meshnet node for secure remote access to Home Assistant
 url: https://github.com/DCx91/ha-addons
