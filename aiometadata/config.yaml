@@ -1,5 +1,6 @@
 # upstream: cedya77/aiometadata
 name: AIOMetadata
+# renovate: datasource=docker depName=ghcr.io/cedya77/aiometadata
 version: "4.2.3"
 slug: aiometadata
 description: >-
