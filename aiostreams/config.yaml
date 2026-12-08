@@ -1,5 +1,6 @@
 # upstream: viren070/AIOStreams
 name: AIOStreams
+# renovate: datasource=docker depName=ghcr.io/viren070/aiostreams extractVersion=^v(?<version>.*)$
 version: "2.38.1"
 slug: aiostreams
 description: >-
