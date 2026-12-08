@@ -2,6 +2,8 @@ ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
 
 # Fetch + patch source
 FROM ${BUILD_FROM} AS source
+
+# renovate: datasource=github-releases depName=NginxProxyManager/nginx-proxy-manager
 ARG NGINX_PROXY_MANAGER_VERSION="v2.17.1"
 
 COPY patches/*.patch /usr/src/
