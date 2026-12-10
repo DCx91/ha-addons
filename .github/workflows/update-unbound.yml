@@ -34,13 +34,14 @@ jobs:
       - name: Update config.yaml if version changed
         if: steps.alpine.outputs.version != steps.current.outputs.version
         run: |
-          yq -i --arg new "${{ steps.alpine.outputs.version }}-r1" '.version = $new' unbound/config.yaml
+          NEW="${{ steps.alpine.outputs.version }}" \
+            yq -i '.version = strenv(NEW)' unbound/config.yaml
 
       - name: Open PR if changed
         if: steps.alpine.outputs.version != steps.current.outputs.version
         uses: peter-evans/create-pull-request@v8
         with:
-          commit-message: "chore: bump Unbound to ${{ steps.alpine.outputs.version }}-r1"
+          commit-message: "chore: bump Unbound to ${{ steps.alpine.outputs.version }}"
           title: "Unbound ${{ steps.alpine.outputs.version }} available"
           body: |
             Alpine has updated Unbound to `${{ steps.alpine.outputs.version }}` (was `${{ steps.current.outputs.version }}`).
