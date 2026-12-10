@@ -1,5 +1,5 @@
 ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
-ARG VERSION="v2.38.1"
+ARG VERSION="v2.39.0"
 FROM ghcr.io/viren070/aiostreams:${VERSION} AS aiostreams
 
 FROM ${BUILD_FROM} AS prune
