@@ -27,15 +27,18 @@ jobs:
             [ -f "$dir/config.yaml" ] || continue
             app="${dir%/}"
 
-            # Accepts versions with or without a leading "v" (e.g. "4.1.0", "v2.38.1")
+            # Accepts versions with or without a leading "v"
             version=$(sed -n 's/^version:[[:space:]]*"\?\([vV]\?[0-9][^"]*\)"\?/\1/p' "$dir/config.yaml" | head -n 1)
             if [ -z "$version" ]; then
               echo "::warning::$app: no top-level 'version:' in config.yaml, skipping"
               continue
             fi
+            ver="${version#v}"
+            # Escape the version for safe use inside ERE patterns (dots etc.)
+            verpat=$(printf '%s' "$ver" | sed 's/[.[\*^$()+?{|]/\\&/g')
 
             changelog="$dir/CHANGELOG.md"
-            if [ -f "$changelog" ] && grep -Eq "^## [vV]?${version#v}" "$changelog"; then
+            if [ -f "$changelog" ] && grep -Eq "^## \[?[vV]?${verpat}\]?([[:space:]]|\(|$)" "$changelog"; then
               echo "$app: changelog already has an entry for $version"
               continue
             fi
@@ -55,6 +58,8 @@ jobs:
             fi
 
             notes=""
+            release=""
+            release_url=""
             if [ -z "$repo" ]; then
               echo "::warning::$app: no upstream repo found for release notes - add an '# upstream: owner/repo' comment to config.yaml"
             else
@@ -62,28 +67,39 @@ jobs:
                 -H "Accept: application/vnd.github+json" \
                 "https://api.github.com/repos/$repo/releases?per_page=100" || true)
               if [ -n "$releases" ]; then
-                notes=$(jq -r --arg v "${version#v}" \
-                  'first(.[] | select((.tag_name | sub("^[vV]"; "")) == $v) | .body) // ""' \
-                  <<< "$releases")
+                release=$(jq -c --arg v "$ver" \
+                  'first(.[] | select((.tag_name | sub("^[vV]"; "")) == $v)) // empty' \
+                  <<< "$releases" || true)
+                notes=$(jq -r '.body // ""' <<< "$release" 2>/dev/null || true)
+                release_url=$(jq -r '.html_url // ""' <<< "$release" 2>/dev/null || true)
               fi
               if [ -z "$notes" ]; then
                 echo "::warning::$app: no release notes found for $version in $repo"
               fi
             fi
-            [ -n "$notes" ] || notes="Update to version $version."
+            [ -n "$notes" ] || notes="Update to version $ver."
+
+            heading="## ${ver}"
+            if sed -n '/./{p;q}' <<< "$notes" | grep -Eq "^#+ \[?[vV]?${verpat}\]?(\]|[[:space:]]|\(|:|$)"; then
+              heading=""
+            elif [ -n "$release_url" ]; then
+              heading="## [${ver}](${release_url})"
+            fi
 
             [ -f "$changelog" ] || printf '# Changelog\n\n' > "$changelog"
             TEMP=$(mktemp)
             {
               printf '# Changelog\n\n'
-              printf '## %s\n\n' "$version"
+              if [ -n "$heading" ]; then
+                printf '%s\n\n' "$heading"
+              fi
               printf '%s\n\n' "$notes"
               sed '1{/^# Changelog[[:space:]]*$/d}' "$changelog" | sed '/./,$!d'
             } > "$TEMP"
             mv "$TEMP" "$changelog"
             echo "$app: added changelog entry for $version"
           done
-  
+
           git diff --stat
 
       - name: Create pull request
