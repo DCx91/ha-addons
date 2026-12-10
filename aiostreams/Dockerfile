@@ -9,7 +9,8 @@ RUN /tmp/prune-deps.sh
 
 FROM ${BUILD_FROM}
 ENV S6_VERBOSITY=0
-RUN apk add --no-cache openssl nodejs
+RUN sed -i 's/=.*//' /etc/apk/world \
+    && apk add --no-cache openssl nodejs
 COPY --from=prune /app /app
 
 COPY rootfs /
