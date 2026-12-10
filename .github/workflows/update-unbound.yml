@@ -28,7 +28,7 @@ jobs:
       - name: Get current base version from config.yaml
         id: current
         run: |
-          VERSION=$(yq -r '.version | sub("(?i)-r[0-9]+$"; "")' unbound/config.yaml)
+          VERSION=$(yq -r '.version | sub("(?i)-r[0-9]+$"; "") | split(".") | .[0:3] | join(".")' unbound/config.yaml)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Update config.yaml if version changed
