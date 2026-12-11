@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.26.3.1
+
+Update to version 1.26.3.1.
+
 ## v1.26.3-r1 (2026-12-10)
 
 - Updated Unbound to 1.26.3
