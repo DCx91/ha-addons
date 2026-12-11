@@ -1,7 +1,7 @@
 # upstream: drumandbytes/nordvpn
 name: NordVPN Meshnet
 # renovate: datasource=docker depName=ghcr.io/drumandbytes/nordvpn
-version: 1.2.21
+version: 1.2.22
 slug: nordvpn_meshnet
 description: NordVPN Meshnet node for secure remote access to Home Assistant
 url: https://github.com/DCx91/ha-addons
