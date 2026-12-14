@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.1](https://github.com/cedya77/aiometadata/compare/v4.3.0...v4.3.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **proxy:** use HTTP/1.1 through SOCKS proxies, like every other connection ([8a18862](https://github.com/cedya77/aiometadata/commit/8a1886271197ed50572ea64313c5ac666a86f90a))
+
 ## [4.2.3](https://github.com/cedya77/aiometadata/compare/v4.2.2...v4.2.3) (2026-11-29)
 
 
