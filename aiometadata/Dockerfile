@@ -1,4 +1,4 @@
-ARG VERSION="4.2.3"
+ARG VERSION="4.3.1"
 FROM ghcr.io/cedya77/aiometadata:${VERSION} AS aiometadata
 FROM ghcr.io/hassio-addons/base:21.1.1
 ENV S6_VERBOSITY=0
