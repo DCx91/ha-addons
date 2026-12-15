@@ -38,6 +38,13 @@ jobs:
             verpat=$(printf '%s' "$ver" | sed 's/[.[\*^$()+?{|]/\\&/g')
 
             changelog="$dir/CHANGELOG.md"
+
+            # Newest version already documented in the changelog
+            last_ver=""
+            if [ -f "$changelog" ]; then
+              last_ver=$(sed -nE 's/^##[[:space:]]*\[?[vV]?([0-9][0-9A-Za-z.+-]*)\]?.*/\1/p' "$changelog" | head -n 1)
+            fi
+
             if [ -f "$changelog" ] && grep -Eq "^## \[?[vV]?${verpat}\]?([[:space:]]|\(|$)" "$changelog"; then
               echo "$app: changelog already has an entry for $version"
               continue
@@ -57,47 +64,79 @@ jobs:
               repo=$(sed -n 's#^https://github.com/\([^/]*\)/\([^/]*\)\(/.*\)\?$#\1/\2#p' <<< "$upstream")
             fi
 
-            notes=""
-            release=""
-            release_url=""
+            releases=""
             if [ -z "$repo" ]; then
               echo "::warning::$app: no upstream repo found for release notes - add an '# upstream: owner/repo' comment to config.yaml"
             else
               releases=$(curl -fsSL \
                 -H "Accept: application/vnd.github+json" \
                 "https://api.github.com/repos/$repo/releases?per_page=100" || true)
+            fi
+
+            vers_to_add=("$ver")
+            if [ -n "$releases" ] && [ -n "$last_ver" ] && [ "$last_ver" != "$ver" ]; then
+              # Only use the range if the changelog is not ahead of config.yaml
+              if [ "$(printf '%s\n%s\n' "$last_ver" "$ver" | sort -V | head -n 1)" = "$last_ver" ]; then
+                range=$(
+                  { jq -r '.[] | .tag_name | sub("^[vV]";"")' <<< "$releases"; printf '%s\n%s\n' "$last_ver" "$ver"; } \
+                    | sort -uV \
+                    | awk -v last="$last_ver" -v cur="$ver" '
+                        $0 == last { started = 1; next }
+                        started { if ($0 == cur) exit; print }
+                      '
+                )
+                if [ -n "$range" ]; then
+                  mapfile -t vers_to_add <<< "$range"
+                  vers_to_add+=("$ver")
+                fi
+              fi
+            fi
+
+            # Build the new entries, newest first so the changelog stays newest-first
+            new_entries=""
+            for ((idx = ${#vers_to_add[@]} - 1; idx >= 0; idx--)); do
+              v="${vers_to_add[$idx]}"
+              notes=""
+              release_url=""
               if [ -n "$releases" ]; then
-                release=$(jq -c --arg v "$ver" \
-                  'first(.[] | select((.tag_name | sub("^[vV]"; "")) == $v)) // empty' \
-                  <<< "$releases" || true)
+                release=$(jq -c --arg v "$v" 'first(.[] | select((.tag_name | sub("^[vV]"; "")) == $v)) // empty' <<< "$releases" 2>/dev/null || true)
                 notes=$(jq -r '.body // ""' <<< "$release" 2>/dev/null || true)
                 release_url=$(jq -r '.html_url // ""' <<< "$release" 2>/dev/null || true)
               fi
               if [ -z "$notes" ]; then
-                echo "::warning::$app: no release notes found for $version in $repo"
+                if [ -n "$repo" ]; then
+                  echo "::warning::$app: no release notes found for $v in $repo"
+                fi
+                notes="Update to version $v."
               fi
-            fi
-            [ -n "$notes" ] || notes="Update to version $ver."
 
-            heading="## ${ver}"
-            if sed -n '/./{p;q}' <<< "$notes" | grep -Eq "^#+ \[?[vV]?${verpat}\]?(\]|[[:space:]]|\(|:|$)"; then
-              heading=""
-            elif [ -n "$release_url" ]; then
-              heading="## [${ver}](${release_url})"
-            fi
+              vpat=$(printf '%s' "$v" | sed 's/[.[\*^$()+?{|]/\\&/g')
+              heading="## ${v}"
+              if sed -n '/./{p;q}' <<< "$notes" | grep -Eq "^#+ \[?[vV]?${vpat}\]?(\]|[[:space:]]|\(|:|$)"; then
+                heading=""
+              elif [ -n "$release_url" ]; then
+                heading="## [${v}](${release_url})"
+              fi
+
+              entry="$notes"
+              if [ -n "$heading" ]; then
+                entry="${heading}"$'\n\n'"${notes}"
+              fi
+              if [ -n "$new_entries" ]; then
+                new_entries+=$'\n\n'
+              fi
+              new_entries+="$entry"
+            done
 
             [ -f "$changelog" ] || printf '# Changelog\n\n' > "$changelog"
             TEMP=$(mktemp)
             {
               printf '# Changelog\n\n'
-              if [ -n "$heading" ]; then
-                printf '%s\n\n' "$heading"
-              fi
-              printf '%s\n\n' "$notes"
+              printf '%s\n\n' "$new_entries"
               sed '1{/^# Changelog[[:space:]]*$/d}' "$changelog" | sed '/./,$!d'
             } > "$TEMP"
             mv "$TEMP" "$changelog"
-            echo "$app: added changelog entry for $version"
+            echo "$app: added changelog entries for: ${vers_to_add[*]}"
           done
 
           git diff --stat
