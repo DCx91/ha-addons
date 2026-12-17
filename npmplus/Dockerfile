@@ -1,5 +1,5 @@
 ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
-ARG NPMPLUS_VERSION=2026-11-18-r1
+ARG NPMPLUS_VERSION=2026-12-09-r2
 
 # Frontend
 FROM alpine:3.24 AS npmplus-frontend
@@ -52,11 +52,12 @@ RUN apk add --no-cache patch \
 # Final image
 FROM ${BUILD_FROM}
 
-RUN apk add --no-cache \
-      libstdc++ llvm-libunwind libc++ \
-      pcre2 luajit zlib-ng brotli zstd lua5.1-cjson libmaxminddb-libs \
-      coreutils findutils grep openssl tzdata \
-      logrotate nodejs python3 uv
+RUN sed -i 's/=.*//' /etc/apk/world \
+    && apk add --no-cache \
+       libstdc++ llvm-libunwind libc++ \
+       pcre2 luajit zlib-ng brotli zstd lua5.1-cjson libmaxminddb-libs \
+       coreutils findutils grep openssl tzdata \
+       logrotate nodejs python3 uv
 
 COPY --from=npmplus-backend /stage/ /
 COPY --from=npmplus-frontend /app/dist /app/frontend
