@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.0.0
 ARG VERSION="v2.39.2"
 FROM ghcr.io/viren070/aiostreams:${VERSION} AS aiostreams
 
