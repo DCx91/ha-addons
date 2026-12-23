@@ -1,5 +1,5 @@
 name: Unbound DNS
-version: "1.26.3.1"
+version: "1.26.3.2"
 slug: unbound
 description: >-
   A validating, recursive, and caching DNS resolver

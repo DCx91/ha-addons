@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.39-beta7 (2026-12-23)
+
+- Updated base image to 22.0.0 (Alpine 3.25.1)
+
 ## v0.0.39-beta5 (2026-11-02)
 
 - Update to ghcr.io/hassio-addons/base:21.0.10

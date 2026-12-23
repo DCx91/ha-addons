@@ -1,4 +1,4 @@
-FROM ghcr.io/hassio-addons/base:21.1.1
+FROM ghcr.io/hassio-addons/base:22.0.0
 ARG BUILD_VERSION
 ENV S6_VERBOSITY=1
 RUN echo "@edge https://dl-cdn.alpinelinux.org/alpine/edge/main" >> /etc/apk/repositories \

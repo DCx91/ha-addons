@@ -1,10 +1,10 @@
 # Changelog
 
-## 1.26.3.1
+## 1.26.3.2 (2026-12-23)
 
-Update to version 1.26.3.1.
+- Update base image to 22.0.0 (Alpine 3.25.1)
 
-## v1.26.3-r1 (2026-12-10)
+## v1.26.3.r1 (2026-12-10)
 
 - Updated Unbound to 1.26.3
 
