@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.17.1.1
+
+- Updated base image to 22.0.0 (Alpine 3.25.1)
+
 ## v2.17.1
 
 <p>
