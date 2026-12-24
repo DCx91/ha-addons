@@ -18,6 +18,7 @@ The skill is a Flask web service that acts as the endpoint for a custom Alexa sk
 Before installing, make sure you have:
 
 - [Music Assistant](https://music-assistant.io) running in your Home Assistant instance
+- The `Alexa Devices` community plug-in for Music Assistant
 - An [Amazon Developer account](https://developer.amazon.com/en-US/docs/alexa/ask-overviews/create-developer-account.html) with Skill Access Management enabled
 - A static IPv4 address
 - A publicly reachable HTTPS endpoint pointing at your Home Assistant IP on port 5000 (the default)
@@ -89,11 +90,12 @@ Then:
 
 ## Music Assistant Configuration
 
-In Music Assistant, configure the Alexa provider with:
+In Music Assistant, configure the `Alexa Devices` provider with:
 
-- **API URL:** `https://your-skill-hostname`
-- **API Username:** the value of `app_username`
-- **API Password:** the value of `app_password`
+- **E-mail/Password/One-time code:** Your Amazon account info
+- **Companion skill API URL:** `http://[HA-IP]:5000`
+- **Companion skill API username:** the value of `app_username`
+- **Companion skill API password:** the value of `app_password`
 
 ## Ports
 
