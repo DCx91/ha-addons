@@ -1,12 +1,9 @@
 #!/usr/bin/with-contenv bashio
 
-# Persistent storage
-mkdir -p /data
-
 # Auto-generate secret key and persist it to /data/secret_key.
 bashio::log.info "Checking secret key..."
 SECRET_KEY_FILE="/data/secret_key"
-if [[ -f "${SECRET_KEY_FILE}" ]]; then
+if bashio::fs.file_exists ${SECRET_KEY_FILE}; then
 	SECRET_KEY=$(cat "${SECRET_KEY_FILE}")
 	bashio::log.info "Using existing auto-generated secret key from ${SECRET_KEY_FILE}."
 else
@@ -33,24 +30,23 @@ SQL_CACHE_MAX_SIZE=2000
 DISK_CACHE_DIR=/tmp/cache
 LOG_BUFFER_MAX_BYTES=16777216
 LOG_BUFFER_MAX_ENTRIES=500
-LOG_FORMAT=text
 LOG_LEVEL=$(bashio::config 'verbosity')
-LOG_SENSITIVE_INFO=$(bashio::config 'sensitive_info' false)
-LOG_TIMEZONE=$(bashio::info.timezone)
 NODE_OPTIONS="--max-old-space-size=384"
-PORT=$(bashio::app.port "3000/tcp")
 SECRET_KEY=${SECRET_KEY}
 SETTINGS_REFRESH_INTERVAL=0
-set +a
 
-# Trakt Client ID
-bashio::config.has_value 'trakt_id' && export TRAKT_CLIENT_ID="$(bashio::config 'trakt_id')" || export FETCH_TRAKT_ALIASES=false
+# Trakt Client ID & aliases
+if bashio::config.has_value 'trakt_id'; then
+    TRAKT_CLIENT_ID="$(bashio::config 'trakt_id')"
+    FETCH_TRAKT_ALIASES=true
+fi
 
 # Anime API
-bashio::config.false 'anime_api' && export ANIME_DB_LEVEL_OF_DETAIL=none
+bashio::config.false 'anime_api' && ANIME_DB_LEVEL_OF_DETAIL=none
 
 # Trusted UUID
-bashio::config.has_value 'trusted_uuid' && export TRUSTED_UUIDS="$(bashio::config 'trusted_uuid')"
+bashio::config.has_value 'trusted_uuid' && TRUSTED_UUIDS="$(bashio::config 'trusted_uuid')"
+set +a
 
 # Log basic info
 log_output() {
@@ -60,16 +56,33 @@ log_output() {
 if [[ "${LOG_LEVEL}" = "error" || "${LOG_LEVEL}" = "warning" ]]; then
 	bashio::log.info "Starting AIOStreams..."
 	log_output "Base URL" "${BASE_URL}"
-	log_output "Port" "${PORT}"
-	log_output "Database" "${DATABASE_URI}"
 	log_output "Log Level" "${LOG_LEVEL}"
-	log_output "Timezone" "${LOG_TIMEZONE}"
 	log_output "Anime DB" "$(bashio::config 'anime_api')"
-	log_output "Sensitive Info" "${LOG_SENSITIVE_INFO}"
 	log_output "Trakt" "$(bashio::config.has_value 'trakt_id' && echo 'configured' || echo 'unconfigured')"
 	log_output "Trusted UUID" "$(bashio::config.has_value 'trusted_uuid' && echo 'configured' || echo 'unconfigured')"
 fi
 
+if bashio::fs.file_exists /data/db.sqlite; then
+	bashio::log.info "DB in default location"
+else
+	bashio::log.info "DB in some other location"
+fi
+
+JQ_FILTER='
+def col: {"trace":"\u001b[90m","debug":"\u001b[36m","info":"\u001b[32m",
+          "warn":"\u001b[33m","error":"\u001b[31m","fatal":"\u001b[1;31m"}[.] // "";
+(try fromjson catch null) as $l
+| if ($l|type) == "object" and ($l.msg != null) then
+    "\u001b[90m[" + (($l.time|tostring)[11:19]) + "]\u001b[0m "
+    + ($l.level|col) + ($l.level|ascii_upcase) + "\u001b[0m"
+    + (if $l.module then " \u001b[35m[" + $l.module + "]\u001b[0m" else "" end)
+    + ": " + $l.msg
+    + (($l|del(.level,.time,.module,.msg)) as $x
+       | if ($x|length) > 0 then " \u001b[90m" + ($x|tojson) + "\u001b[0m" else "" end)
+  else . end
+'
+echo "formatter active" >&2
+
 # Start AIOStreams
 cd /app
-exec node packages/server/dist/server.js
+exec node packages/server/dist/server.js > >(jq -R -r --unbuffered -f /etc/aiostreams.jq) 2>&1
