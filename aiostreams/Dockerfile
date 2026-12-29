@@ -24,7 +24,7 @@ FROM ${BUILD_FROM}
 ENV S6_VERBOSITY=0
 
 RUN sed -i 's/=.*//' /etc/apk/world \
-    && apk add --no-cache openssl nodejs ffmpeg
+    && apk add --no-cache openssl nodejs jq ffmpeg
 
 COPY --from=prune /app /app
 COPY --from=aiostreams /usr/local/bin/impersonate /usr/local/bin/impersonate

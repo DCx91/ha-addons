@@ -38,8 +38,9 @@ jobs:
 
       - name: Fix execute permissions
         run: |
-          find . -path "*/s6-overlay/s6-rc.d*" \( -name "run" -o -name "finish" -o -name "up" \) \
-            | xargs -r git update-index --chmod=+x
+          find . \( -path "*/s6-overlay/s6-rc.d*" -o -path "*/etc/services.d/*" \) \
+            \( -name "run" -o -name "finish" -o -name "up" \) -print0 |
+            xargs -0 -r git update-index --chmod=+x
 
       - name: Commit if changed
         run: |
