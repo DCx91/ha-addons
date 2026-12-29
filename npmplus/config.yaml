@@ -1,6 +1,6 @@
 # upstream: ZoeyVid/NPMplus
 name: NPMplus
-version: "2026.12.09"
+version: "2026.12.19"
 slug: npmplus
 description: >-
   NPMplus (Nginx Proxy Manager plus) as a Home Assistant app. Manage

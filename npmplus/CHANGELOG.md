@@ -1,5 +1,9 @@
 # Changelog
 
+## [2026.12.19](https://github.com/ZoeyVid/NPMplus/releases/tag/2026-12-19-r1)
+
+* (breaking): adjust the log format to match the current develop builds, make sure to update your crowdsec collections
+
 ## [2026.12.09](https://github.com/ZoeyVid/NPMplus/releases/tag/2026-12-09-r2)
 
 * Update Nginx to fix yesterdays published CVEs
