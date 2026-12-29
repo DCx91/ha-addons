@@ -4,7 +4,7 @@ ARG ENGINE_VERSION="v1.2.12"
 
 FROM ghcr.io/viren070/aiostreams:${VERSION} AS aiostreams
 
-FROM rust:1.100.1-alpine3.24 AS engine-build
+FROM rust:1.101.0-alpine3.24 AS engine-build
 ARG ENGINE_VERSION
 ENV CARGO_PROFILE_RELEASE_DEBUG=0 \
     CARGO_PROFILE_RELEASE_STRIP=true
