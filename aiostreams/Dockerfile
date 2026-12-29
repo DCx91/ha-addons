@@ -1,5 +1,5 @@
 ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
-ARG VERSION="v2.39.3"
+ARG VERSION="v2.39.4"
 ARG ENGINE_VERSION="v1.2.12"
 
 FROM ghcr.io/viren070/aiostreams:${VERSION} AS aiostreams
