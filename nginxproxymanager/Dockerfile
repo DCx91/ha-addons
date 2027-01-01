@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.0.0
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.1.0
 
 # Fetch + patch source
 FROM ${BUILD_FROM} AS source

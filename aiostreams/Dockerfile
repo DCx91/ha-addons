@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.1.0
 ARG VERSION="v2.39.4"
 # renovate: datasource=github-releases depName=AIOStreams/engine
 ARG ENGINE_VERSION="v1.3.0"
